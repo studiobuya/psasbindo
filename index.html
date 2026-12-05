@@ -435,8 +435,34 @@
 </head>
 <body class="min-h-screen flex flex-col items-center bg-slate-200/70">
 
+  <div id="login-screen" class="fixed inset-0 z-[100] flex items-center justify-center bg-[#f4f2ec] px-4">
+    <section class="w-full max-w-sm rounded-3xl border border-[#e5e1d7] bg-white p-7 shadow-xl">
+      <div class="mb-6 text-center">
+        <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eaf1ec] text-[#245c50]">
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-800">Halaman Login</h1>
+        <p class="mt-2 text-sm text-slate-500">Masukkan sandi untuk melanjutkan.</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-password" class="mb-1.5 block text-sm font-semibold text-slate-700">Sandi</label>
+          <input id="login-password" type="password" autocomplete="current-password" required autofocus
+            class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#245c50] focus:ring-2 focus:ring-[#245c50]/20"
+            placeholder="Masukkan sandi" />
+        </div>
+        <p id="login-error" class="hidden text-sm text-red-600" role="alert" aria-live="polite"></p>
+        <button type="submit" class="w-full rounded-xl bg-[#245c50] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#183f37]">
+          Masuk
+        </button>
+      </form>
+    </section>
+  </div>
+
   <!-- Mobile App Container -->
-  <div class="w-full max-w-2xl min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-24">
+  <div id="site-content" class="hidden w-full max-w-2xl min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-24">
 
     <!-- Top App Header -->
     <header class="sticky top-0 z-30 bg-gradient-to-r from-blue-800 via-blue-700 to-teal-700 text-white px-4 py-3.5 shadow-md">
@@ -1770,6 +1796,46 @@
     function closeModal() {
       document.getElementById('result-modal').classList.add('hidden');
     }
+  </script>
+  <script>
+    const LOGIN_PASSWORD_SHA256 = "9d6f2c557ab5c570e95272c42668488d9931069d9836889018ed5fadadeb7a5a";
+    const loginForm = document.getElementById("login-form");
+    const loginPassword = document.getElementById("login-password");
+    const loginError = document.getElementById("login-error");
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      loginError.classList.add("hidden");
+
+      if (!window.crypto || !window.crypto.subtle) {
+        loginError.textContent = "Browser tidak mendukung pemeriksaan sandi. Buka situs melalui HTTPS.";
+        loginError.classList.remove("hidden");
+        return;
+      }
+
+      let passwordHash;
+      try {
+        const passwordBytes = new TextEncoder().encode(loginPassword.value);
+        const digest = await window.crypto.subtle.digest("SHA-256", passwordBytes);
+        passwordHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      } catch (error) {
+        console.error("Pemeriksaan sandi gagal.", error);
+        loginError.textContent = "Sandi tidak dapat diperiksa. Coba muat ulang halaman.";
+        loginError.classList.remove("hidden");
+        return;
+      }
+
+      if (passwordHash === LOGIN_PASSWORD_SHA256) {
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("site-content").classList.remove("hidden");
+        loginPassword.value = "";
+      } else {
+        loginPassword.value = "";
+        loginError.textContent = "Sandi salah. Silakan coba lagi.";
+        loginError.classList.remove("hidden");
+        loginPassword.focus();
+      }
+    });
   </script>
 </body>
 </html>
